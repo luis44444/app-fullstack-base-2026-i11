@@ -8,3 +8,126 @@ body {
 main {
     flex: 1 0 auto;
 }
+
+body {
+    background-color: #1c1f24;
+    color: #eef1f4;
+}
+
+.barra-casa {
+    background-color: #15171b;
+    box-shadow: 0 1px 0 #363b44;
+}
+
+.marca {
+    font-size: 1.25rem;
+    font-weight: 500;
+}
+
+.tablero h1 {
+    margin: 2rem 0 0.25rem;
+    font-size: 2rem;
+    font-weight: 500;
+}
+
+#mensajeDispositivos {
+    margin: 0 0 1.5rem;
+    color: #a3abb6;
+}
+
+.card.tarjeta {
+    background-color: #262a31;
+    border: 1px solid #363b44;
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.tarjeta .card-content .card-title {
+    margin: 0 0 4px;
+    font-size: 1.2rem;
+    line-height: 1.4;
+    font-weight: 500;
+}
+
+.tarjeta .descripcion {
+    color: #a3abb6;
+}
+
+.tarjeta .card-content .estado {
+    margin-top: 18px;
+    font-weight: 500;
+}
+
+.cabecera-luz, .control-luz {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.icono-luz {
+    padding: 10px;
+    background: #30353d;
+    border-radius: 10px;
+    color: #a3abb6;
+}
+
+.encendida .icono-luz {
+    background: #453b29;
+    color: #ffc24b;
+}
+
+.control-luz { margin-top: 20px; justify-content: space-between; }
+.etiqueta-estado { text-transform: uppercase; font-size: .75rem; color: #a3abb6; }
+.tarjeta .control-luz .estado { margin: 2px 0 0; }
+.control-luz .estado::before { content: "●"; color: #737b87; margin-right: 6px; }
+.encendida .control-luz .estado::before { color: #ffc24b; }
+.control-luz .lever { margin: 0; background-color: #737b87; }
+.control-luz input:checked + .lever { background-color: #425f8c; }
+.control-luz .switch input:checked + .lever::after { background-color: #5b9bff; }
+.control-luz input:focus-visible + .lever { outline: 2px solid #eef1f4; outline-offset: 4px; }
+
+.encabezado-tablero { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2rem; }
+.encabezado-tablero h1 { margin: 0; }
+.btn.boton-primario { background: #5b9bff; color: #0b1020; text-transform: none; border-radius: 6px; }
+.btn.boton-primario:hover, .btn.boton-primario:focus { background: #7aaeff; }
+#modalAlta { max-width: 500px; border-radius: 12px; }
+#modalAlta, #modalAlta .modal-footer { background: #262a31; color: #eef1f4; }
+#modalAlta h2 { margin: 0 0 1.5rem; font-size: 1.65rem; }
+#modalAlta input, #modalAlta .btn-flat { color: #eef1f4; }
+#modalAlta label { color: #b8c0cc; }
+#modalAlta select { color: #eef1f4; background: #30353d; border-color: #737b87; }
+#campoEstadoAlta { margin-top: 1rem; }
+#errorAlta { color: #ffada7; }
+#errorAlta:empty { display: none; }
+#modalAlta .modal-footer { padding: 0 24px 12px; height: auto; }
+.encabezado-tablero { margin-bottom: 1.5rem; }
+#mensajeDispositivos { margin: .4rem 0 0; }
+#listaDispositivos { display: flex; flex-wrap: wrap; }
+#listaDispositivos > .col { display: flex; margin-left: 0; }
+.tarjeta { width: 100%; display: flex; flex-direction: column; }
+.tarjeta .card-content { flex: 1; }
+.tarjeta .card-action { background: transparent; padding: 5px 12px; border-top: 1px solid #363b44; }
+.tarjeta .card-action .btn-flat { color: #b8c0cc; text-transform: none; padding: 0 10px; }
+.tarjeta .card-action i { font-size: 1rem; margin-right: 6px; }
+.ventilando .icono-luz, .ventilando .estado::before { color: #5b9bff; }
+.opciones, .intensidad, .titulo-modal { display: flex; align-items: center; gap: 6px; }
+.tarjeta .opciones, .tarjeta .intensidad { margin-top: 12px; }
+.opciones .btn-flat { flex: 1; height: 42px; padding: 0 3px; border: 1px solid #737b87; border-radius: 4px; color: #eef1f4; text-transform: none; }
+.opciones button[aria-pressed="true"], #modalAlta .opciones button[aria-pressed="true"] { background: #5b9bff; color: #0b1020; }
+.intensidad input { flex: 1; min-width: 0; }
+.intensidad output { min-width: 4em; text-align: right; }
+.intensidad input[type=range]::-webkit-slider-thumb { background-color: #5b9bff; }
+.intensidad input[type=range]::-moz-range-thumb { background-color: #5b9bff; }
+.control-luz .switch label input[type=checkbox]:checked + .lever { background-color: #425f8c; }
+.control-luz .switch label input[type=checkbox]:checked + .lever::after { background-color: #5b9bff; }
+.titulo-modal { justify-content: space-between; margin-bottom: 18px; }
+#modalAlta .titulo-modal h2 { margin: 0; }
+#cerrarAlta { font-size: 1.6rem; }
+.rotulo-estado { margin: 18px 0 0; }
+#campoEstadoAlta { margin-top: 4px; }
+#ayudaEstado { color: #a3abb6; font-size: .9rem; }
+#modalAlta .modal-footer { border-top: 1px solid #363b44; padding-top: 10px; }
+@media (max-width: 600px) {
+    .encabezado-tablero { align-items: stretch; flex-direction: column; }
+    #modalAlta { width: 92%; }
+}
