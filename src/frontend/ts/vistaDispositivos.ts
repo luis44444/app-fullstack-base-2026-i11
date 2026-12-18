@@ -9,7 +9,7 @@ function textoEstado(tipo: number, valor: number): string {
     if (tipo === 0) return valor ? "Encendida" : "Apagada";
     if (tipo === 1) return "Nivel: " + valor + " %";
     if (tipo === 2) return valor ? "Velocidad " + valor : "Apagado";
-    if (tipo === 3) return "Luz " + tiposControl[3].opciones[valor].toLowerCase();
+    if (tipo === 3 && tiposControl[3].opciones[valor]) return "Luz " + tiposControl[3].opciones[valor].toLowerCase();
     return "Estado: " + valor;
 }
 
@@ -56,7 +56,7 @@ function crearControl(tipo: number, valor: number, nombre: string, alCambiar: (v
 }
 
 function crearTarjeta(dispositivo: Dispositivo, alCambiar: (d: Dispositivo, estado: number) => void,
-    alEditar: (d: Dispositivo) => void, alEliminar: (d: Dispositivo) => void): HTMLElement {
+    alEditar: (d: Dispositivo) => void, alEliminar: (d: Dispositivo) => void, reporte?: ReporteLed): HTMLElement {
     const columna = document.createElement("div");
     columna.className = "col s12 m6 l4";
     columna.innerHTML = `<article class="card tarjeta">
@@ -79,7 +79,24 @@ function crearTarjeta(dispositivo: Dispositivo, alCambiar: (d: Dispositivo, esta
     tarjeta.querySelector(".descripcion").textContent = dispositivo.description;
     tarjeta.querySelector(".estado").textContent = textoEstado(tipo, valor);
     const destino = tarjeta.querySelector(tipo === 0 ? ".control-luz" : ".card-content");
-    destino.appendChild(crearControl(tipo, valor, dispositivo.name, nuevo => alCambiar(dispositivo, nuevo), true));
+    const control = crearControl(tipo, valor, dispositivo.name, nuevo => alCambiar(dispositivo, nuevo), true);
+    if (dispositivo.iotDevice) {
+        const campo = document.createElement("fieldset");
+        campo.className = "control-equipo";
+        campo.setAttribute("aria-label", "Control de " + dispositivo.iotDevice);
+        campo.disabled = !reporte || !reporte.online || reporte.orden === "pendiente";
+        campo.appendChild(control);
+        destino.appendChild(campo);
+        const info = document.createElement("p");
+        info.className = "descripcion";
+        const conexion = reporte ? (reporte.online ? "Conectado" : "Desconectado") : "Sin comunicación";
+        info.textContent = dispositivo.iotDevice + " · " + conexion;
+        if (reporte && reporte.orden !== "sin orden") info.textContent += " · Orden " + reporte.orden;
+        if (!reporte || reporte.reported === null) tarjeta.querySelector(".estado").textContent = "Sin reporte";
+        tarjeta.querySelector(".card-content").appendChild(info);
+    } else {
+        destino.appendChild(control);
+    }
     tarjeta.querySelector<HTMLButtonElement>(".editar").onclick = () => alEditar(dispositivo);
     tarjeta.querySelector<HTMLButtonElement>(".eliminar").onclick = () => alEliminar(dispositivo);
     return columna;
@@ -98,6 +115,7 @@ function prepararFormulario(
     const nombre = formulario.querySelector<HTMLInputElement>("#nombreAlta");
     const descripcion = formulario.querySelector<HTMLInputElement>("#descripcionAlta");
     const tipo = formulario.querySelector<HTMLSelectElement>("#tipoAlta");
+    const vinculo = formulario.querySelector<HTMLSelectElement>("#vinculoLed");
     const guardar = formulario.querySelector<HTMLButtonElement>("#guardarAlta");
     const cancelar = formulario.querySelector<HTMLButtonElement>("#cancelarAlta");
     const cerrar = formulario.querySelector<HTMLButtonElement>("#cerrarAlta");
@@ -107,6 +125,37 @@ function prepararFormulario(
     });
     let id: number;
     let estado: number;
+    let catalogo: ReporteLed[] = [];
+    let apertura = 0;
+    // Equipo elegido por el usuario. Se conserva si el tipo pasa un momento a ventilador o tono.
+    let elegido = "";
+    function mostrarVinculo(): void {
+        const vinculado = Boolean(vinculo.value);
+        document.getElementById("rotuloEstadoAlta").hidden = vinculado;
+        document.getElementById("campoEstadoAlta").hidden = vinculado;
+        document.getElementById("ayudaEstado").textContent = vinculado ?
+            "La tarjeta mostrará el estado reportado. Usa su control después de guardar para accionar el LED." :
+            (id ? "Elige el estado que se guardará." : tiposControl[Number(tipo.value)].ayuda);
+    }
+    function opcionesDeEquipo(actual: string): void {
+        vinculo.textContent = "";
+        vinculo.add(new Option("Virtual (sin vincular)", ""));
+        vinculo.disabled = Number(tipo.value) > 1;
+        if (!vinculo.disabled) {
+            const ids = catalogo.map(r => r.device);
+            if (actual && ids.indexOf(actual) === -1) ids.push(actual);
+            for (const equipo of ids) {
+                const ficha = catalogo.find(r => r.device === equipo);
+                const ocupado = ficha && ficha.linkedCard !== null && ficha.linkedCard !== id;
+                const etiqueta = (ficha && ficha.simulated ? "Simulador" : "ESP32") + " · " + equipo;
+                const opcion = new Option(etiqueta + (ocupado ? " (en " + ficha.linkedName + ")" : ""), equipo);
+                opcion.disabled = Boolean(ocupado || (ficha && !ficha.enabled));
+                vinculo.add(opcion);
+            }
+            vinculo.value = actual || "";
+        }
+        mostrarVinculo();
+    }
     function mostrarEstado(valor: number): void {
         estado = valor;
         const codigo = Number(tipo.value);
@@ -127,18 +176,39 @@ function prepararFormulario(
         document.getElementById("tituloAlta").textContent = d ? "Editar dispositivo" : "Agregar dispositivo";
         guardar.textContent = d ? "Guardar cambios" : "Agregar";
         mostrarEstado(d ? d.obtenerEstado() : 0);
+        catalogo = equiposLed;
+        elegido = (d && d.iotDevice) || "";
+        opcionesDeEquipo(elegido);
         aviso.textContent = "";
+        const turno = ++apertura;
+        const req = new XMLHttpRequest();
+        req.open("GET", "/iot/devices");
+        req.responseType = "json";
+        req.onload = () => {
+            if (turno !== apertura || req.status !== 200 || !Array.isArray(req.response)) return;
+            catalogo = req.response;
+            opcionesDeEquipo(elegido);
+        };
+        req.send();
         M.updateTextFields();
         modal.open();
     }
     abrir.onclick = () => abrirFormulario();
-    tipo.onchange = () => mostrarEstado(0);
+    tipo.onchange = () => {
+        mostrarEstado(0);
+        opcionesDeEquipo(elegido);
+    };
+    vinculo.onchange = () => {
+        elegido = vinculo.value;
+        mostrarVinculo();
+    };
     formulario.onsubmit = evento => {
         evento.preventDefault();
         if (guardar.disabled) return;
         guardar.disabled = cancelar.disabled = cerrar.disabled = true;
         aviso.textContent = "";
-        alGuardar({ name: nombre.value.trim(), description: descripcion.value.trim(), type: Number(tipo.value), state: estado }, id, error => {
+        alGuardar({ name: nombre.value.trim(), description: descripcion.value.trim(), type: Number(tipo.value), state: estado,
+            iotDevice: vinculo.value || null }, id, error => {
             guardar.disabled = cancelar.disabled = cerrar.disabled = false;
             if (error) aviso.textContent = error;
             else modal.close();

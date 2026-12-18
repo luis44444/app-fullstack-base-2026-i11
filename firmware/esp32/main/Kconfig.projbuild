@@ -1,0 +1,25 @@
+menu "Tablero IoT"
+    config LED_WIFI_SSID
+        string "Wi-Fi SSID"
+        default ""
+    config LED_WIFI_PASS
+        string "Wi-Fi password"
+        default ""
+    config LED_BROKER
+        string "Broker LAN hostname or IPv4"
+        default "192.168.1.10"
+    config LED_PORT
+        int "MQTT port"
+        range 1 65535
+        default 1883
+    config LED_DEVICE_ID
+        string "Device ID (also MQTT username)"
+        default "esp32-led"
+    config LED_MQTT_PASS
+        string "Device MQTT password"
+        default ""
+    config LED_OUTPUT_GPIO
+        int "Active-high LED PWM GPIO (check board pinout)"
+        range 0 33
+        default 18
+endmenu

@@ -3,6 +3,7 @@ interface NuevoDispositivo {
     description: string;
     type: number;
     state: number;
+    iotDevice?: string | null;
 }
 
 interface DatosDispositivo extends NuevoDispositivo {
@@ -16,7 +17,7 @@ class Dispositivo {
     public type: number;
     protected state: number;
 
-    constructor(id: number, name: string, description: string, type: number, state: number) {
+    constructor(id: number, name: string, description: string, type: number, state: number, public iotDevice: string = null) {
         this.id = id;
         this.name = name;
         this.description = description;

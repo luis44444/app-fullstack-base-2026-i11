@@ -10,9 +10,14 @@ var utils   = require('./mysql-connector');
 app.use(express.json()); 
 // to serve static files
 app.use(express.static('/home/node/app/static/'));
+const iot = require('./iot')(app, utils);
 
 app.get('/devices/', function (req, res) {
-    const sql = 'SELECT id, name, description, type, state FROM Devices ORDER BY id';
+    const sql = `SELECT d.id, d.name, d.description, d.type, d.iotDevice,
+        CASE WHEN l.reported IS NULL THEN d.state
+             WHEN d.type=0 THEN (l.reported > 0)
+             ELSE l.reported END AS state
+        FROM Devices d LEFT JOIN LedIoT l ON l.device=d.iotDevice ORDER BY d.id`;
 
     utils.query(sql, function (error, dispositivos) {
         if (error) {
@@ -28,7 +33,7 @@ app.get('/devices/', function (req, res) {
 
 const maximos = [1, 100, 3, 2];
 
-function guardarDispositivo(req, res) {
+async function guardarDispositivo(req, res) {
     const { name, description = '', type, state } = req.body || {};
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 64 ||
         typeof description !== 'string' || description.trim().length > 128 ||
@@ -37,39 +42,64 @@ function guardarDispositivo(req, res) {
         return res.status(400).json({ mensaje: 'Revisa el nombre, la descripción y el estado del control.' });
     }
     const datos = { name: name.trim(), description: description.trim(), type, state };
+    const equipo = req.body.iotDevice;
+    if (equipo !== undefined) {
+        if (equipo !== null && (!iot.registro.serialValido(equipo) || type > 1)) {
+            return res.status(400).json({ mensaje: 'El LED admite interruptor o porcentaje.' });
+        }
+        datos.iotDevice = equipo;
+    }
     const editar = req.params.id !== undefined;
-    const sql = editar ? 'UPDATE Devices SET ? WHERE id = ?' : 'INSERT INTO Devices SET ?';
-    utils.query(sql, editar ? [datos, req.params.id] : [datos], function (error, resultado) {
-        if (error) return res.status(500).json({ mensaje: 'No se pudo guardar el dispositivo.' });
+    const preservarVinculo = equipo === undefined && type > 1;
+    const sql = editar ? 'UPDATE Devices SET ? WHERE id = ?' + (preservarVinculo ? ' AND iotDevice IS NULL' : '') : 'INSERT INTO Devices SET ?';
+    try {
+        const resultado = await iot.registro.transaccion(async ejecutar => {
+            if (equipo) {
+                const [fila] = await ejecutar('SELECT id FROM IoTDevices WHERE serial=? AND enabled=1 FOR UPDATE', [equipo]);
+                if (!fila) throw iot.registro.fallo(400, 'Equipo desconocido o deshabilitado.');
+            }
+            return ejecutar(sql, editar ? [datos, req.params.id] : [datos]);
+        });
+        if (editar && preservarVinculo && !resultado.affectedRows) return res.status(409).json({ mensaje: 'Comprueba que la tarjeta existe y desvincula el LED antes de cambiar a este control.' });
         if (editar && !resultado.affectedRows) return res.status(404).json({ mensaje: 'El dispositivo ya no existe.' });
         return res.status(editar ? 200 : 201).json({ id: editar ? Number(req.params.id) : resultado.insertId, ...datos });
-    });
+    } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') return res.status(409).json({ mensaje: 'Ese LED ya está vinculado a otra tarjeta. Desvincúlalo primero.' });
+        throw error;
+    }
 }
 
 app.param('id', function (req, res, next, id) {
-    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1) {
+    // Solo dígitos: rechaza "1e3", "0x10" o "1.0", que Number() aceptaría pero MySQL interpreta distinto.
+    if (!/^[1-9][0-9]*$/.test(id) || !Number.isSafeInteger(Number(id))) {
         return res.status(400).json({ mensaje: 'ID de dispositivo inválido.' });
     }
     next();
 });
 
-app.post('/devices/', guardarDispositivo);
-app.put('/devices/:id', guardarDispositivo);
+app.post('/devices/', iot.ruta(guardarDispositivo));
+app.put('/devices/:id', iot.ruta(guardarDispositivo));
 
-app.post('/devices/:id/state', function (req, res) {
+app.post('/devices/:id/state', iot.ruta(async function (req, res) {
     const id = Number(req.params.id);
     const state = req.body && req.body.state;
     if (!Number.isInteger(state) || state < 0 || state > 100) {
         return res.status(400).json({ mensaje: 'Estado inválido.' });
     }
-    // Comprueba el rango según el tipo almacenado, en la misma actualización.
+    const [tarjeta] = await iot.consulta('SELECT id, type, iotDevice FROM Devices WHERE id=?', [id]);
+    if (!tarjeta) return res.status(404).json({ mensaje: 'El dispositivo ya no existe.' });
+    if (state > maximos[tarjeta.type]) return res.status(400).json({ mensaje: 'Estado fuera de rango.' });
+    if (tarjeta.iotDevice) {
+        const pwm = tarjeta.type === 0 ? state * 100 : state;
+        return iot.enviarPwm(tarjeta.iotDevice, pwm, res, tarjeta);
+    }
     const tipos = [0, 1, 2, 3].filter(tipo => state <= maximos[tipo]);
-    utils.query('UPDATE Devices SET state = ? WHERE id = ? AND type IN (?)', [state, id, tipos], function (error, resultado) {
+    utils.query('UPDATE Devices SET state = ? WHERE id = ? AND type IN (?) AND iotDevice IS NULL', [state, id, tipos], function (error, resultado) {
         if (error) return res.status(500).json({ mensaje: 'No se pudo guardar el estado.' });
         if (!resultado.affectedRows) return res.status(400).json({ mensaje: 'El dispositivo no existe o no admite ese estado.' });
         return res.json({ id, state });
     });
-});
+}));
 
 app.delete('/devices/:id', function (req, res) {
     utils.query('DELETE FROM Devices WHERE id = ?', [req.params.id], function (error, resultado) {

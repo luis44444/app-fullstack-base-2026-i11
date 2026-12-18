@@ -131,3 +131,11 @@ body {
     .encabezado-tablero { align-items: stretch; flex-direction: column; }
     #modalAlta { width: 92%; }
 }
+#panelLed { margin: 2rem 0; padding: 1.5rem; max-width: 44rem; background: #252930; border: 1px solid #37404b; border-radius: 10px; }
+#panelLed h2 { font-size: 1.55rem; margin-top: 0; }
+#panelLed label, #panelLed legend { color: #c5d0df; }
+#panelLed select { background: #20242a; color: #fff; margin-bottom: 1rem; }
+#panelLed fieldset { border: 1px solid #515b68; padding: 1rem; }
+#opcionesLed { display: flex; flex-wrap: wrap; gap: .5rem; }
+#panelLed fieldset:disabled button { opacity: .55; }
+.tarjeta .control-equipo { border: 0; padding: 0; margin: 0; min-width: 0; }

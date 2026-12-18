@@ -10,6 +10,7 @@
       <script type="text/javascript" src="js/device.js"></script>
       <script type="text/javascript" src="js/vistaDispositivos.js"></script>
       <script type="text/javascript" src="js/main.js"></script>
+      <script type="text/javascript" src="js/ledIoT.js"></script>
       
       <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     </head>
@@ -33,6 +34,30 @@
             </div>
 
             <div id="listaDispositivos" class="row"></div>
+            <section id="panelLed" aria-labelledby="tituloLed">
+              <h2 id="tituloLed">LED del laboratorio</h2>
+              <label for="equipoLed">Equipo</label>
+              <select id="equipoLed" class="browser-default"></select>
+              <p id="conexionLed" role="status">Consultando el equipo…</p>
+              <p id="valoresLed"></p>
+              <p id="telemetriaLed"></p>
+              <fieldset id="controlesLed" disabled>
+                <legend>Control de la salida PWM</legend>
+                <label for="modoLed">Modo</label>
+                <select id="modoLed" class="browser-default">
+                  <option value="dimmer">Intensidad de luz</option>
+                  <option value="niveles">Persiana por niveles</option>
+                  <option value="interruptor">Interruptor</option>
+                </select>
+                <div id="controlDimmer">
+                  <label for="dimmerLed">Intensidad <output id="valorLed" for="dimmerLed">0 %</output></label>
+                  <input id="dimmerLed" type="range" min="0" max="100" value="0">
+                  <button type="button" id="aplicarLed" class="btn boton-primario">Aplicar intensidad</button>
+                </div>
+                <div id="opcionesLed"></div>
+              </fieldset>
+              <p id="resultadoLed" role="status"></p>
+            </section>
         </main>
         <div id="modalAlta" class="modal" role="dialog" aria-modal="true" aria-labelledby="tituloAlta">
           <form id="formAlta">
@@ -54,7 +79,9 @@
                 <option value="2">Velocidad del ventilador</option>
                 <option value="3">Modo de luz</option>
               </select>
-              <p class="rotulo-estado">Estado</p>
+              <label for="vinculoLed">Equipo vinculado</label>
+              <select id="vinculoLed" class="browser-default"></select>
+              <p class="rotulo-estado" id="rotuloEstadoAlta">Estado</p>
               <div id="campoEstadoAlta"></div>
               <p id="ayudaEstado"></p>
               <p id="errorAlta" role="alert"></p>

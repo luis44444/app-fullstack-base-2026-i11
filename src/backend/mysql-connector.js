@@ -2,7 +2,8 @@
 
 var mysql = require('mysql');
 
-var connection = mysql.createConnection({
+var connection = mysql.createPool({
+    connectionLimit: 1,
     host     : 'mysql-server',
     port     : '3306',
     user     : 'root',
@@ -11,14 +12,6 @@ var connection = mysql.createConnection({
 });
 
 //=======[ Main module code ]==================================================
-
-connection.connect(function(err) {
-    if (err) {
-        console.error('Error while connect to DB: ' + err.stack);
-        return;
-    }
-    console.log('Connected to DB under thread ID: ' + connection.threadId);
-});
 
 module.exports = connection;
 

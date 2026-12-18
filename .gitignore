@@ -89,5 +89,13 @@ typings/
 
 db/data/
 src/frontend/js
+firmware/esp32/build/
+firmware/esp32/sdkconfig
+firmware/esp32/sdkconfig.old
+.venv-flash/
+.iot-local/
 
 
+
+# Preferencias locales del editor
+.vscode/

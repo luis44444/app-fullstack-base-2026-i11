@@ -1,0 +1,13 @@
+# El dashboard de prueba usa un puerto efímero accesible solo desde este PC.
+services:
+  mysql-server:
+    volumes:
+      - datos-prueba:/var/lib/mysql
+  mysql-admin:
+    ports: !reset []
+  node-backend:
+    ports: !override ["127.0.0.1::3000"]
+  mqtt-broker:
+    ports: !reset []
+volumes:
+  datos-prueba:
