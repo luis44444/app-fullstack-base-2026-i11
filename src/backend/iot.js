@@ -67,6 +67,7 @@ module.exports = function iniciarIoT(app, db) {
             }
             await registro.migrar(id, process.env.MQTT_DEVICE_PASSWORD, claveSim);
             listo = true;
+            console.log('Base de datos lista. Abre el tablero en http://localhost:8000/');
         } catch (error) {
             console.warn('Preparando LedIoT:', error.message);
             setTimeout(preparar, 3000);
@@ -89,9 +90,12 @@ module.exports = function iniciarIoT(app, db) {
         let escritura;
         if (tipo === 'telemetry') {
             if (m.rssi !== null && (!Number.isInteger(m.rssi) || m.rssi < -127 || m.rssi > 0)) return;
+            const previo = vivos.get(device);
             vivos.set(device, { session: m.session, uptime: m.uptime, recibido: Date.now() });
             escritura = consulta('UPDATE LedIoT SET reported=?, uptime=?, rssi=?, lastSeen=UTC_TIMESTAMP(3) WHERE device=?',
                 [m.pwm, m.uptime, m.rssi, device]);
+            // Sesión nueva (la placa se reinició o se reconectó): se le reenvía el último brillo pedido.
+            if (!previo || previo.session !== m.session) escritura = escritura.then(() => restaurar(device, m.pwm));
         } else if (tipo === 'state' && disponible(device)?.session === m.session && entero(m.seq, 4294967295)) {
             escritura = consulta(`UPDATE LedIoT SET reported=?, acknowledged=seq, lastSeen=UTC_TIMESTAMP(3)
                 WHERE device=? AND seq=? AND desired=?`, [m.pwm, device, m.seq, m.pwm]);
@@ -99,6 +103,11 @@ module.exports = function iniciarIoT(app, db) {
         if (escritura) escritura.catch(e => console.error('Guardar reporte MQTT:', e.message));
     }
     cliente.on('message', (...args) => recibir(...args).catch(e => console.error('Recepción MQTT:', e.code || e.name)));
+    const sinRespuesta = { status() { return this; }, json() { return this; } };
+    async function restaurar(device, actual) {
+        const [fila] = await consulta('SELECT desired FROM LedIoT WHERE device=?', [device]);
+        if (fila && fila.desired !== null && fila.desired !== actual) await enviarPwm(device, fila.desired, sinRespuesta);
+    }
     const ruta = fn => async (req, res) => {
         if (!listo) return res.status(503).json({ mensaje: 'Inicializando la base IoT.' });
         try { await fn(req, res); }

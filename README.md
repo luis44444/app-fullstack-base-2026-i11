@@ -23,8 +23,8 @@ Solo se necesita **[Docker Desktop](https://docs.docker.com/get-docker/)** (en L
    docker-compose up
    ```
 
-4. **Esperar** a que la terminal muestre `NodeJS API running correctly` y `Found 0 errors`. La primera vez tarda unos minutos, porque descarga las imágenes, crea la base con datos de ejemplo y compila el TypeScript.
-5. **Abrir en el navegador [http://localhost:8000/](http://localhost:8000/)**. Aparece el tablero con 10 dispositivos de ejemplo.
+4. **Esperar** a que la terminal muestre `Base de datos lista. Abre el tablero en http://localhost:8000/`. La primera vez tarda unos minutos, porque descarga las imágenes, crea la base con datos de ejemplo y compila el TypeScript.
+5. **Abrir en el navegador [http://localhost:8000/](http://localhost:8000/)**. Aparece el tablero con 10 dispositivos de ejemplo. Si se abre antes de tiempo, la página espera sola a que el servidor esté listo.
 
 Para detener la plataforma: `Ctrl+C` en la terminal. Los datos se conservan para el próximo `docker-compose up`.
 
@@ -37,7 +37,7 @@ Para detener la plataforma: `Ctrl+C` en la terminal. Los datos se conservan para
 | `error during connect` o `Cannot connect to the Docker daemon` | Docker Desktop no está abierto. Abrirlo, esperar y repetir el paso 3. |
 | `port is already allocated` | Otro programa usa el puerto 8000, 8001 o 1883. Cerrarlo y repetir `docker-compose up`. |
 | `docker-compose: command not found` | Usar `docker compose up` (con espacio), propio de las versiones nuevas de Docker. |
-| La página dice «No se pudo actualizar el listado» | La base de datos todavía se está iniciando. Esperar unos segundos y recargar. |
+| La página dice «Esperando al servidor…» o «La aplicación todavía se está compilando» | Es normal en el primer arranque. La página se actualiza sola en cuanto el servidor está listo. |
 
 ## 2. Cómo usar el tablero 🏠
 

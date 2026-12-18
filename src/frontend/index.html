@@ -92,5 +92,15 @@
             </div>
           </form>
         </div>
+        <script>
+          // En el primer arranque, el compilador de TypeScript puede no haber generado aún js/*.js.
+          window.addEventListener("load", function () {
+            if (typeof cargarDispositivos !== "function" || typeof crearTarjeta !== "function") {
+              document.getElementById("mensajeDispositivos").textContent =
+                "La aplicación todavía se está compilando. La página se recargará sola en unos segundos.";
+              setTimeout(function () { location.reload(); }, 5000);
+            }
+          });
+        </script>
     </body>
   </html>

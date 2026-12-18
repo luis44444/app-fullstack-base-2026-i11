@@ -25,6 +25,7 @@ static char session[17];
 static uint32_t last_seq;
 static int pwm;
 static bool subscribed;
+static bool connected;
 static int64_t uptime(void) { return esp_timer_get_time() / 1000000; }
 
 static void telemetry(void) {
@@ -81,16 +82,27 @@ static void mqtt_event(void *arg, esp_event_base_t base, int32_t id, void *data)
             snprintf(session, sizeof(session), "%08" PRIx32 "%08" PRIx32, esp_random(), esp_random());
             last_seq = 0;
             subscribed = false;
+            connected = true;
             esp_mqtt_client_subscribe(client, TOPIC("set"), 1);
             break;
         case MQTT_EVENT_SUBSCRIBED:
+            // ESP-IDF emite este evento también cuando el broker rechaza la suscripción.
+            if (((esp_mqtt_event_handle_t)data)->error_handle->error_type == MQTT_ERROR_TYPE_SUBSCRIBE_FAILED) {
+                ESP_LOGW(TAG, "Suscripción rechazada, se reintenta");
+                break;
+            }
+            if (subscribed) break;
             subscribed = true;
             esp_mqtt_client_publish(client, TOPIC("status"), "{\"online\":true}", 0, 1, 1);
             telemetry();
             break;
         case MQTT_EVENT_DATA: command(data); break;
-        case MQTT_USER_EVENT: telemetry(); break;
-        case MQTT_EVENT_DISCONNECTED: subscribed = false; ESP_LOGW(TAG, "MQTT desconectado"); break;
+        case MQTT_USER_EVENT:
+            // Si el broker rechazó la suscripción (por ejemplo, al arrancar), se reintenta cada 4 s.
+            if (connected && !subscribed) esp_mqtt_client_subscribe(client, TOPIC("set"), 1);
+            telemetry();
+            break;
+        case MQTT_EVENT_DISCONNECTED: subscribed = false; connected = false; ESP_LOGW(TAG, "MQTT desconectado"); break;
     }
 }
 

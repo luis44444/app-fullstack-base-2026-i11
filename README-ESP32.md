@@ -69,7 +69,7 @@ Wi-Fi del PC: MiCasa | IPv4 del PC para MQTT: 192.168.1.34
 
 | El script pregunta… | Qué responder |
 |---|---|
-| `Selecciona el COM de la placa: COM3, COM5` *(solo si hay varios puertos)* | El puerto de la placa, por ejemplo `COM5`. |
+| `Escribe el COM de la placa` *(solo si hay varias placas USB conectadas; el script muestra el nombre de cada una)* | El puerto de la placa, por ejemplo `COM5`. |
 | `M = manual, C = cancelar, D = usar red detectada … [Enter = D]` | **Enter**: usa el Wi-Fi y la IP que detectó. |
 | `Clave Wi-Fi (Enter para red abierta)` | **La contraseña del Wi-Fi** al que está conectada la PC. No se ve mientras se escribe. |
 
@@ -84,7 +84,7 @@ Si se elige **M** (manual), el script pregunta además:
 
 **Paso 5: esperar.** El script trabaja solo:
 
-1. Reconoce la placa por su MAC y la registra. Indica si es **nueva** o si **ya estaba registrada**.
+1. Detecta la placa en el puerto USB (por ejemplo `Placa detectada: Silicon Labs CP210x USB to UART Bridge (COM5)`), la reconoce por su MAC y la registra. Indica si es **nueva** o si **ya estaba registrada**.
 2. Compila el firmware con los datos del Wi-Fi. **La primera vez descarga la imagen de ESP-IDF (varios GB) y puede tardar 10 minutos o más.** Las siguientes veces es mucho más rápido.
 3. Graba la placa por USB. No desconectar el cable.
 4. Espera hasta unos 50 segundos a que la placa se conecte por Wi-Fi.
@@ -153,7 +153,7 @@ Invoke-RestMethod 'http://localhost:8000/iot/devices' | Format-Table device, lin
 
 - **Misma PC y misma red:** ejecutar `docker-compose up -d` y alimentar la placa. **No hace falta volver a programarla.**
 - **Cambió el Wi-Fi, la clave o la IP de la PC:** la placa tiene esos datos grabados. Conectarla por USB y repetir el comando del paso 3. Para escribir todos los datos a mano, agregar `-ConfigurarRed` al final.
-- **Al reiniciarse, la placa arranca con el LED apagado.** No recupera el último brillo.
+- **Al reiniciarse o reconectarse, la placa recupera el último brillo pedido:** la plataforma se lo reenvía en cuanto vuelve a conectarse.
 - El panel **LED del laboratorio** permite probar una placa sin vincularla a una tarjeta.
 
 ## 8. Probar sin placa (simulador)
@@ -178,7 +178,8 @@ Para detenerlo: `docker compose --profile simulador stop simulador`.
 |---|---|
 | `la ejecución de scripts está deshabilitada en este sistema` | Usar el comando completo del paso 3, que empieza con `powershell -ExecutionPolicy Bypass`. |
 | `Docker Desktop no está abierto` o `La plataforma no está iniciada` | Abrir Docker Desktop y ejecutar `docker-compose up -d`. Esperar un minuto y repetir. |
-| `Conecta la placa con un cable USB de datos…` | No hay ningún puerto COM: probar otro cable u otro puerto USB, o instalar el controlador CP210x o CH340. |
+| `No se detecta ninguna placa por USB` | Probar otro cable (algunos solo cargan) u otro puerto USB. Los puertos Bluetooth se ignoran. |
+| `Windows detecta la placa (…), pero le falta el controlador` | Instalar el controlador **CP210x** o **CH340**, según indique el nombre, y volver a conectar la placa. |
 | `No se pudo leer un ESP32 clásico en el COM elegido` | Cerrar el monitor serie o Arduino IDE. Si persiste, mantener pulsado el botón **BOOT** de la placa al iniciar el comando. Comprobar que la placa sea un ESP32 clásico. |
 | `La placa … se grabó, pero no llegó a conectarse` | Comprobar que el Wi-Fi sea de 2,4 GHz, la contraseña y que la red de Windows sea **Privada**. Si sigue sin conectarse, usar el celular ([paso 5](#5-si-el-wi-fi-no-funciona-usar-el-celular)). |
 | La tarjeta dice **Desconectado** después de cambiar de red | La IP de la PC cambió. Repetir el comando del paso 3. |

@@ -15,14 +15,48 @@
     return $exe
 }
 
-function Obtener-Puerto([string]$Puerto) {
-    if (!$Puerto) {
-        $ports = @([IO.Ports.SerialPort]::GetPortNames())
-        if (!$ports.Count) { throw 'Conecta la placa con un cable USB de datos y revisa el controlador del puerto COM.' }
-        if ($ports.Count -eq 1) { $Puerto = $ports[0] }
-        else { $Puerto = Read-Host ("Selecciona el COM de la placa: " + ($ports -join ', ')) }
+function Obtener-PuertosSerie {
+    # Nombre de Windows de cada COM, para distinguir la placa USB de los puertos Bluetooth.
+    try {
+        return @(Get-CimInstance Win32_PnPEntity -Filter "Name LIKE '%(COM%'" -ErrorAction Stop | ForEach-Object {
+            if ($_.Name -match '\((COM\d+)\)') {
+                [pscustomobject]@{ Puerto = $Matches[1]; Nombre = $_.Name
+                    Usb = ($_.PNPDeviceID -match '^(USB|FTDIBUS)\\') -and $_.ConfigManagerErrorCode -eq 0 }
+            }
+        })
+    } catch {
+        return @([IO.Ports.SerialPort]::GetPortNames() | ForEach-Object { [pscustomobject]@{ Puerto = $_; Nombre = $_; Usb = $true } })
     }
-    if ($Puerto -notmatch '^COM[1-9][0-9]*$') { throw 'Puerto COM inválido.' }
+}
+
+function Obtener-Puerto([string]$Puerto) {
+    $todos = @(Obtener-PuertosSerie)
+    if ($Puerto) {
+        $Puerto = $Puerto.ToUpperInvariant()
+        if ($Puerto -notmatch '^COM[1-9][0-9]*$') { throw 'Puerto COM inválido. Ejemplo: -Port COM5' }
+        if ($todos.Count -and !($todos | Where-Object { $_.Puerto -eq $Puerto })) {
+            throw "No existe $Puerto. Puertos disponibles: " + $(if ($todos.Count) { ($todos | ForEach-Object { $_.Nombre }) -join '; ' } else { 'ninguno' })
+        }
+        return $Puerto
+    }
+    $usb = @($todos | Where-Object { $_.Usb })
+    if ($usb.Count -eq 1) {
+        Write-Host "Placa detectada: $($usb[0].Nombre)"
+        return $usb[0].Puerto
+    }
+    if (!$usb.Count) {
+        # Placa enchufada pero sin controlador: Windows la ve con error y sin puerto COM.
+        $sinControlador = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' -ErrorAction SilentlyContinue |
+            Where-Object { $_.PNPDeviceID -match 'VID_(10C4|1A86|0403)' -or $_.Name -match 'CP210|CH34|UART|USB.?Serial' })
+        if ($sinControlador.Count) {
+            throw "Windows detecta la placa ($($sinControlador[0].Name)), pero le falta el controlador. Instala el controlador CP210x o CH340, desconecta y vuelve a conectar la placa."
+        }
+        throw 'No se detecta ninguna placa por USB. Conéctala con un cable USB de datos (algunos cables solo cargan) y revisa el controlador CP210x o CH340.'
+    }
+    Write-Host 'Hay varios puertos USB:'
+    $usb | ForEach-Object { Write-Host "  $($_.Puerto): $($_.Nombre)" }
+    do { $Puerto = ("" + (Read-Host 'Escribe el COM de la placa (por ejemplo COM5)')).Trim().ToUpperInvariant() }
+    until ($usb | Where-Object { $_.Puerto -eq $Puerto })
     return $Puerto
 }
 

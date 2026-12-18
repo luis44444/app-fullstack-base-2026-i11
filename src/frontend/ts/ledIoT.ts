@@ -13,11 +13,19 @@ window.addEventListener("load", () => {
     let reportes: ReporteLed[] = [];
     let enviando = false;
     let consultando = false;
+    // Código HTTP de la última consulta: distingue «no hay placas» de «el backend no responde».
+    let respuesta = -1;
+    function sinEquipo(): string {
+        if (respuesta === -1) return "Consultando el equipo…";
+        if (respuesta === 200) return "No hay placas conectadas. Para conectar un ESP32, ver README-ESP32.md.";
+        if (respuesta === 503) return "Iniciando el servicio de placas…";
+        return "Sin conexión con el backend.";
+    }
     function mostrar(): void {
         const r = reportes.find(row => row.device === equipo.value);
         controles.disabled = enviando || !r || !r.online || r.orden === "pendiente";
         const orden = r && r.orden !== "sin orden" ? "Última orden " + r.orden : "Sin órdenes";
-        porId("conexionLed").textContent = r ? (r.online ? "Conectado" : "Desconectado") + " · " + orden : "Sin conexión con el backend.";
+        porId("conexionLed").textContent = r ? (r.online ? "Conectado" : "Desconectado") + " · " + orden : sinEquipo();
         const porcentaje = (n: number | null) => n === null ? "—" : n + " %";
         porId("valoresLed").textContent = r ? "Deseado: " + porcentaje(r.desired) + " · Reportado: " + porcentaje(r.reported) : "";
         porId("telemetriaLed").textContent = r && r.lastSeen ? "Última comunicación: " + new Date(r.lastSeen).toLocaleTimeString() +
@@ -32,6 +40,7 @@ window.addEventListener("load", () => {
         req.responseType = "json";
         req.onloadend = () => {
             consultando = false;
+            respuesta = req.status;
             reportes = req.status === 200 && Array.isArray(req.response) ? req.response : [];
             actualizarEquiposLed(reportes);
             if (req.status === 200) {
@@ -87,6 +96,7 @@ window.addEventListener("load", () => {
     slider.oninput = () => porId("valorLed").textContent = slider.value + " %";
     porId("aplicarLed").onclick = () => enviar(Number(slider.value));
     mostrarModo();
+    refrescarEquipos = consultar;
     consultar();
     window.setInterval(consultar, 2000);
 });
