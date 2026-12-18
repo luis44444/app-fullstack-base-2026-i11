@@ -3,301 +3,107 @@ Mi casa · Tablero de domótica
 
 **Trabajo final de Desarrollo de Aplicaciones Web · CEIoT, FIUBA · 12.ª cohorte, 2026**
 
-«Mi casa» es una aplicación web fullstack para controlar los dispositivos de un hogar inteligente: luces, persianas, ventiladores y lámparas con distintos tonos. Desde el navegador se pueden **ver, agregar, editar y eliminar dispositivos** y **cambiar su estado** sin recargar la página. Cada cambio se guarda en una base de datos MySQL a través de una API REST en Node.js.
+«Mi casa» es una aplicación web para controlar los dispositivos de un hogar inteligente (luces, persianas, ventiladores y lámparas). Desde el navegador se pueden **agregar, editar, eliminar y cambiar el estado** de los dispositivos sin recargar la página. Los cambios se guardan en MySQL a través de una API REST en Node.js.
 
-El proyecto parte de la plantilla [Web App Full Stack Base](https://github.com/gotoiot/app-fullstack-base) de Goto IoT y la completa con las propuestas de frontend y backend del trabajo final.
+Parte de la plantilla [Web App Full Stack Base](https://github.com/gotoiot/app-fullstack-base) de Goto IoT.
 
 ![Ejemplo de cliente web](doc/webapp-example-1.png)
 
-> **Funcionalidad adicional (opcional).** Además de lo pedido, la plataforma puede controlar un LED real conectado a un ESP32 por Wi-Fi y MQTT. Esta parte **no es necesaria para evaluar el trabajo**: el tablero funciona completo sin ninguna placa. El paso a paso está en **[README-ESP32.md](README-ESP32.md)**.
+## 1. Cómo iniciar la plataforma 🚀
 
-## Comenzando 🚀
+Solo se necesita **[Docker Desktop](https://docs.docker.com/get-docker/)** (en Linux, Docker y Docker Compose). No hace falta instalar Node.js, TypeScript ni MySQL.
 
-### Instalar las dependencias
+1. **Abrir Docker Desktop** y esperar a que indique que está en ejecución. Para comprobarlo, `docker ps` en una terminal no debe mostrar errores.
+2. **Abrir una terminal**: PowerShell en Windows, Terminal en macOS o Linux.
+3. **Descargar el proyecto e iniciarlo** con estos comandos:
 
-Solo se necesita **Docker** con **Docker Compose**. No hace falta instalar Node.js, TypeScript ni MySQL en la computadora: todo corre dentro de contenedores.
+   ```sh
+   git clone https://github.com/luis44444/app-fullstack-base-2026-i11.git
+   cd app-fullstack-base-2026-i11
+   docker-compose up
+   ```
 
-- Windows y macOS: instalar [Docker Desktop](https://docs.docker.com/get-docker/) y abrirlo antes de continuar.
-- Linux: seguir la documentación oficial de [Docker](https://docs.docker.com/engine/install/) y de [Docker Compose](https://docs.docker.com/compose/install/).
+4. **Esperar** a que la terminal muestre `NodeJS API running correctly` y `Found 0 errors`. La primera vez tarda unos minutos, porque descarga las imágenes, crea la base con datos de ejemplo y compila el TypeScript.
+5. **Abrir en el navegador [http://localhost:8000/](http://localhost:8000/)**. Aparece el tablero con 10 dispositivos de ejemplo.
 
-Los puertos **8000**, **8001** y **1883** de la computadora deben estar libres.
+Para detener la plataforma: `Ctrl+C` en la terminal. Los datos se conservan para el próximo `docker-compose up`.
 
-### Descargar el código
+> La base de datos también se puede ver en phpMyAdmin: [http://localhost:8001/](http://localhost:8001/) (servidor `mysql-server`, usuario `root`, contraseña `userpass`).
 
-```sh
-git clone https://github.com/luis44444/app-fullstack-base-2026-i11.git
-cd app-fullstack-base-2026-i11
-```
+### Si algo falla
 
-### Ejecutar la aplicación
-
-Desde la raíz del proyecto, ejecutar **un único comando**:
-
-```sh
-docker-compose up
-```
-
-La primera vez Docker descarga las imágenes, construye el backend, crea la base de datos con datos de ejemplo y compila el TypeScript. Puede tardar algunos minutos. Cuando en la terminal aparezca `NodeJS API running correctly` y el compilador indique `Found 0 errors`, abrir:
-
-| Dirección | Qué se ve |
+| Síntoma | Solución |
 |---|---|
-| [http://localhost:8000/](http://localhost:8000/) | **El tablero «Mi casa»** con diez dispositivos de ejemplo. |
-| [http://localhost:8001/](http://localhost:8001/) | phpMyAdmin, para inspeccionar la base de datos. |
+| `error during connect` o `Cannot connect to the Docker daemon` | Docker Desktop no está abierto. Abrirlo, esperar y repetir el paso 3. |
+| `port is already allocated` | Otro programa usa el puerto 8000, 8001 o 1883. Cerrarlo y repetir `docker-compose up`. |
+| `docker-compose: command not found` | Usar `docker compose up` (con espacio), propio de las versiones nuevas de Docker. |
+| La página dice «No se pudo actualizar el listado» | La base de datos todavía se está iniciando. Esperar unos segundos y recargar. |
 
-> Si en el primer arranque la página dice «No se pudo actualizar el listado» o se queda en «Cargando dispositivos…», MySQL o el compilador todavía se están inicializando. Esperar unos segundos y recargar.
+## 2. Cómo usar el tablero 🏠
 
-Para detener la aplicación, pulsar `Ctrl+C` en la terminal. Los datos quedan guardados para el próximo `docker-compose up`.
+Cada dispositivo es una tarjeta con su nombre, su descripción y un control para cambiar su estado.
 
-## Uso del tablero 🏠
+- **Agregar:** el botón **Agregar dispositivo** abre un formulario. Se escribe el **nombre** (por ejemplo «Lámpara del escritorio»), una **descripción** opcional y se elige el **tipo de control**:
+  - **Interruptor:** encender y apagar.
+  - **Porcentaje:** dimmer de luz o apertura de persiana, de 0 a 100 %.
+  - **Velocidad del ventilador:** apagado, 1, 2 o 3.
+  - **Modo de luz:** cálida, neutra o fría.
 
-1. Al abrir la página se cargan automáticamente los dispositivos. El encabezado indica cuántos hay registrados.
-2. **Cambiar el estado:** usar el control de cada tarjeta. Se guarda en el momento, sin recargar la página.
-3. **Agregar:** pulsar **Agregar dispositivo**, completar nombre, descripción (opcional), tipo de control y estado inicial, y pulsar **Agregar**.
-4. **Editar:** pulsar **Editar** en una tarjeta, cambiar nombre, descripción, tipo o estado y pulsar **Guardar cambios**.
-5. **Eliminar:** pulsar **Eliminar** en una tarjeta y confirmar.
+  Luego se elige el estado inicial y se pulsa **Agregar**. La tarjeta aparece al instante.
+- **Cambiar el estado:** usar el control de la tarjeta (switch, barra o botones). Se guarda en el momento, sin recargar la página.
+- **Editar:** el botón **Editar** de cada tarjeta abre el mismo formulario con los datos cargados. Se puede cambiar el nombre, la descripción, el tipo y el estado, y se confirma con **Guardar cambios**.
+- **Eliminar:** el botón **Eliminar** de cada tarjeta pide confirmación y la quita del tablero.
 
-Cada dispositivo tiene un **tipo de control** que define qué valores de estado puede asumir:
+> La intensidad se guarda como porcentaje entero (0 a 100) en lugar de un número real entre 0 y 1, para conservar la columna entera `state` de la base original. El nombre y la descripción admiten tildes y ñ, pero no emojis.
 
-| Tipo | Control en la tarjeta | Valores de `state` |
-|---|---|---|
-| 0 · Interruptor | Switch de Materialize | `0` apagado, `1` encendido |
-| 1 · Porcentaje (dimmer o persiana) | Barra deslizante (range) | `0` a `100` (%) |
-| 2 · Velocidad del ventilador | Botones | `0` apagado, `1` a `3` velocidades |
-| 3 · Modo de luz | Botones | `0` cálida, `1` neutra, `2` fría |
+## 3. Funcionalidades implementadas
 
-> El enunciado sugiere representar la intensidad con un número real entre 0 y 1. Aquí se guarda como **porcentaje entero de 0 a 100** (50 equivale a 0,5) para mantener la columna entera `state` de la base original y evitar errores de redondeo con decimales.
-
-## Funcionalidades implementadas ✅
-
-| Propuesta del trabajo final | Implementación |
+| Propuesta del enunciado | Cómo se resolvió |
 |---|---|
-| **Frontend** · Edición de dispositivos (nombre, descripción, tipo) | Modal de Materialize que se reutiliza para editar, con los datos precargados. |
-| **Frontend** · Agregar o quitar dispositivos | Botón **Agregar dispositivo** y botón **Eliminar** con confirmación, sin recargar la página (SPA). |
+| **Frontend** · Editar dispositivos | Modal de Materialize con los datos precargados. |
+| **Frontend** · Agregar y quitar dispositivos | Botón **Agregar** y botón **Eliminar** con confirmación, sin recargar (SPA). |
 | **Frontend** · Estados distintos de 0 y 1 | Dimmer con barra deslizante, velocidades de ventilador y tonos de luz. |
-| **Backend** · Actualizar cualquier valor, no solo el estado | `PUT /devices/:id` |
+| **Backend** · Actualizar cualquier valor | `PUT /devices/:id` |
 | **Backend** · Borrar un dispositivo | `DELETE /devices/:id` |
 | **Backend** · Agregar un dispositivo | `POST /devices/` |
 
-## Configuraciones de funcionamiento 🔩
-
-### Configuración de la DB
-
-Para entrar a phpMyAdmin ([localhost:8001](http://localhost:8001/)) el servidor es `mysql-server`, el usuario es `root` y la contraseña es la variable `MYSQL_ROOT_PASSWORD` de `docker-compose.yml`. Los datos de acceso del backend están en `src/backend/mysql-connector.js`. Si se cambia la contraseña, hay que actualizarla en ambos lugares.
-
-> Es una configuración de laboratorio para correr en una red de confianza. No exponer la aplicación a Internet.
-
-### Estructura de la DB
-
-La primera vez que arranca MySQL con el directorio `db/data` vacío, importa `db/dumps/smart_home.sql`, que crea la base `smart_home` con la tabla `Devices` y diez dispositivos de ejemplo:
-
-| Columna | Tipo | Descripción |
-|---|---|---|
-| `id` | entero, autoincremental | Identificador del dispositivo |
-| `name` | varchar(64) | Nombre visible |
-| `description` | varchar(128) | Descripción (puede estar vacía) |
-| `state` | entero | Estado actual según el tipo |
-| `type` | entero | Tipo de control (0 a 3) |
-| `iotDevice` | varchar(32), opcional | Placa ESP32 vinculada. La agrega el backend al iniciar y solo la usa la funcionalidad adicional. |
-
-Para volver a los datos iniciales, detener la aplicación y borrar el directorio `db/data` (en Linux puede requerir `sudo rm -r db/data`; en Windows, `Remove-Item -Recurse -Force db\data`). Al próximo arranque se recrea desde el SQL.
-
-## Detalles principales 🔍
-
-### Arquitectura de la aplicación
+## 4. Cómo funciona 🔍
 
 ```mermaid
 flowchart LR
-  N["Navegador<br/>SPA · TypeScript + Materialize"] -->|"HTTP + JSON · puerto 8000"| B["Backend<br/>Node.js + Express"]
-  T["Compilador TypeScript"] -->|"genera src/frontend/js"| B
-  B -->|"SQL"| D[("MySQL 5.7<br/>smart_home")]
-  P["phpMyAdmin · puerto 8001"] --> D
-  B -.->|"MQTT (opcional)"| M["Broker EMQX"] -.-> E["ESP32"]
+  N["Navegador<br/>TypeScript + Materialize"] -->|"HTTP + JSON"| B["Backend<br/>Node.js + Express"]
+  B -->|"SQL"| D[("MySQL")]
 ```
 
-Cada pieza corre en su propio contenedor, definido en `docker-compose.yml`:
+- **Frontend:** es una *Single Page Application*. La página se carga una vez y las tarjetas se generan con **TypeScript** (`src/frontend/ts`) usando componentes de **Materialize**. Se comunica con el backend mediante **`XMLHttpRequest`** y **JSON**.
+- **Backend:** **Node.js con Express** (`src/backend/index.js`). Valida los datos, consulta **MySQL** con consultas parametrizadas y responde en JSON con el código HTTP adecuado.
+- **Docker Compose** levanta todo con un solo comando: el compilador de TypeScript, el backend, MySQL, phpMyAdmin y el broker MQTT de la funcionalidad adicional.
 
-| Servicio | Función |
-|---|---|
-| `ts-compiler` | Observa `src/frontend/ts` y compila automáticamente a `src/frontend/js`. |
-| `node-backend` | API REST con Express. También sirve el HTML, CSS y JS del cliente. |
-| `mysql-server` | Base de datos MySQL 5.7. |
-| `mysql-admin` | phpMyAdmin para administrar la base. |
-| `mqtt-broker` | Broker MQTT para la funcionalidad adicional con ESP32. Arranca siempre, pero el tablero no depende de él. |
+### API
 
-### El cliente web
+| Método | Ruta | Cuerpo de ejemplo | Respuesta |
+|---|---|---|---|
+| `GET` | `/devices/` | — | `200` con la lista |
+| `POST` | `/devices/` | `{"name":"Luz","description":"Sala","type":1,"state":65}` | `201` con el dispositivo creado |
+| `PUT` | `/devices/:id` | `{"name":"Luz","description":"Oficina","type":0,"state":1}` | `200` · `404` si no existe |
+| `POST` | `/devices/:id/state` | `{"state":65}` | `200` · `404` si no existe |
+| `DELETE` | `/devices/:id` | — | `204` · `404` si no existe |
 
-Es una **Single Page Application**: la página se carga una sola vez y las tarjetas se generan con TypeScript a partir de los datos que devuelve la API. Usa componentes de **Materialize** (grilla responsiva, tarjetas, switch, modal y range) y se comunica con el backend mediante **`XMLHttpRequest`** enviando y recibiendo **JSON**.
+Si los datos no son válidos (por ejemplo, un estado fuera de rango), la respuesta es `400` con un campo `mensaje` que explica el error.
 
-| Archivo | Responsabilidad |
-|---|---|
-| `src/frontend/index.html` | Estructura fija: barra superior, contenedor de tarjetas y modal del formulario. |
-| `src/frontend/ts/device.ts` | Interfaces `NuevoDispositivo` y `DatosDispositivo` y clase `Dispositivo`. |
-| `src/frontend/ts/vistaDispositivos.ts` | Vista: crea las tarjetas, los controles según el tipo y el formulario de alta y edición. |
-| `src/frontend/ts/main.ts` | Lógica: carga el listado, envía los cambios por AJAX y vuelve a dibujar el tablero. |
-| `src/frontend/ts/ledIoT.ts` | Panel «LED del laboratorio» de la funcionalidad adicional. |
-| `src/frontend/static/css/styles.css` | Estilos propios (tema oscuro) sobre Materialize. |
+## 5. Funcionalidad adicional: ESP32 💡
 
-Mientras se espera la respuesta de una petición, los controles quedan deshabilitados para evitar cambios dobles. Si la petición falla o no responde en 10 segundos, se muestra el error y el tablero vuelve al último estado conocido.
+Además de lo pedido, el tablero puede encender y regular un **LED real conectado a un ESP32** por Wi-Fi (MQTT). **Es opcional:** no hace falta ninguna placa para evaluar el trabajo. La guía paso a paso está en **[README-ESP32.md](README-ESP32.md)**.
 
-### El servicio web
+## Tecnologías 🛠️
 
-El backend en **Node.js con Express** (`src/backend/index.js`) recibe las peticiones HTTP, **valida los datos** (nombre obligatorio de hasta 64 caracteres, tipo entre 0 y 3, estado dentro del rango del tipo), ejecuta consultas SQL parametrizadas y responde en JSON con el código HTTP correspondiente. También sirve los archivos del cliente web.
-
-### Interacción entre frontend y backend
-
-```mermaid
-sequenceDiagram
-    participant U as Usuario
-    participant F as Frontend (main.ts)
-    participant B as Backend (Express)
-    participant D as MySQL
-    U->>F: Mueve el dimmer al 65 %
-    F->>B: POST /devices/8/state {"state":65}
-    B->>D: UPDATE Devices SET state=65 WHERE id=8
-    B-->>F: 200 {"id":8,"state":65}
-    F->>B: GET /devices/
-    B-->>F: 200 [ ...dispositivos actualizados... ]
-    F-->>U: Redibuja las tarjetas
-```
-
-### Organización del proyecto
-
-```sh
-├── db
-│   ├── data                     # datos de MySQL (se genera al ejecutar, ignorado por Git)
-│   └── dumps/smart_home.sql     # estructura y datos iniciales de la base
-├── doc                          # material de clase, imágenes e informe técnico del ESP32
-├── src
-│   ├── backend
-│   │   ├── index.js             # API REST de dispositivos
-│   │   ├── mysql-connector.js   # conexión a MySQL
-│   │   ├── iot.js, registro-iot.js, admin-iot.js, simulador.js   # funcionalidad adicional (MQTT)
-│   │   ├── Dockerfile           # imagen del backend
-│   │   └── package.json
-│   └── frontend
-│       ├── index.html           # página principal
-│       ├── ts                   # código TypeScript (fuente)
-│       ├── js                   # JavaScript compilado (generado automáticamente)
-│       └── static               # Materialize y estilos propios
-├── mqtt                         # configuración del broker (funcionalidad adicional)
-├── firmware/esp32               # programa del ESP32 (funcionalidad adicional)
-├── scripts, aprovisionar-esp32.ps1   # herramientas para programar placas (funcionalidad adicional)
-├── docker-compose.yml           # definición de todos los servicios
-├── README.md                    # este archivo
-└── README-ESP32.md              # guía de la funcionalidad adicional con ESP32
-```
-
-## Detalles de implementación 💻
-
-### API de dispositivos
-
-La API se sirve en `http://localhost:8000`. Los cuerpos se envían con el header `Content-Type: application/json`. Ante un error, la respuesta incluye un campo `mensaje` con la explicación.
-
-<details><summary><b>1) Listar los dispositivos · <code>GET /devices/</code></b></summary><br>
-
-```json
-{
-    "method": "GET",
-    "url": "/devices/",
-    "request_body": "",
-    "response_code": 200,
-    "response_body": [
-        { "id": 1, "name": "Lampara 1", "description": "Luz living", "type": 0, "state": 1, "iotDevice": null },
-        { "id": 8, "name": "Luz de sala", "description": "Lámpara principal de la sala", "type": 1, "state": 65, "iotDevice": null }
-    ]
-}
-```
-
-</details>
-
-<details><summary><b>2) Agregar un dispositivo · <code>POST /devices/</code></b></summary><br>
-
-```json
-{
-    "method": "POST",
-    "url": "/devices/",
-    "request_headers": { "Content-Type": "application/json" },
-    "request_body": { "name": "Luz de lectura", "description": "Junto al sofá", "type": 1, "state": 65 },
-    "response_code": 201,
-    "response_body": { "id": 11, "name": "Luz de lectura", "description": "Junto al sofá", "type": 1, "state": 65 }
-}
-```
-
-Respuesta `400` si los datos no son válidos.
-
-</details>
-
-<details><summary><b>3) Editar un dispositivo · <code>PUT /devices/:id</code></b></summary><br>
-
-Actualiza nombre, descripción, tipo y estado, no solo el estado.
-
-```json
-{
-    "method": "PUT",
-    "url": "/devices/11",
-    "request_headers": { "Content-Type": "application/json" },
-    "request_body": { "name": "Luz del escritorio", "description": "Oficina", "type": 0, "state": 1 },
-    "response_code": 200,
-    "response_body": { "id": 11, "name": "Luz del escritorio", "description": "Oficina", "type": 0, "state": 1 }
-}
-```
-
-Respuestas `400` si los datos no son válidos y `404` si el dispositivo no existe.
-
-</details>
-
-<details><summary><b>4) Cambiar solo el estado · <code>POST /devices/:id/state</code></b></summary><br>
-
-Es la petición que envía cada control de las tarjetas.
-
-```json
-{
-    "method": "POST",
-    "url": "/devices/8/state",
-    "request_headers": { "Content-Type": "application/json" },
-    "request_body": { "state": 65 },
-    "response_code": 200,
-    "response_body": { "id": 8, "state": 65 }
-}
-```
-
-Respuestas `400` si el estado está fuera del rango del tipo y `404` si el dispositivo no existe. Si el dispositivo está vinculado a un ESP32 (funcionalidad adicional), la respuesta es `202` y la orden se envía a la placa.
-
-</details>
-
-<details><summary><b>5) Eliminar un dispositivo · <code>DELETE /devices/:id</code></b></summary><br>
-
-```json
-{
-    "method": "DELETE",
-    "url": "/devices/11",
-    "request_body": "",
-    "response_code": 204,
-    "response_body": ""
-}
-```
-
-Respuesta `404` si el dispositivo no existe.
-
-</details>
-
-Los endpoints `/iot/...` pertenecen a la funcionalidad adicional y se describen en [README-ESP32.md](README-ESP32.md).
-
-## Tecnologías utilizadas 🛠️
-
-* [Docker](https://www.docker.com/) y [Docker Compose](https://docs.docker.com/compose/): ejecución de todos los servicios con un solo comando.
-* [Node.js](https://nodejs.org/es/) y [Express](https://expressjs.com/): backend y API REST.
-* [MySQL 5.7](https://www.mysql.com/): base de datos.
-* [phpMyAdmin](https://www.phpmyadmin.net/): administrador web de la base de datos.
-* [TypeScript](https://www.typescriptlang.org/): lógica del cliente web, compilada a JavaScript.
-* [Materialize](https://materializecss.com/): componentes y grilla basados en Material Design.
-* Funcionalidad adicional: [EMQX](https://www.emqx.io/) (broker MQTT), [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) y ESP32.
+[Docker](https://www.docker.com/) · [Node.js](https://nodejs.org/es/) + [Express](https://expressjs.com/) · [MySQL 5.7](https://www.mysql.com/) · [phpMyAdmin](https://www.phpmyadmin.net/) · [TypeScript](https://www.typescriptlang.org/) · [Materialize](https://materializecss.com/) · Extra: [EMQX](https://www.emqx.io/), [ESP-IDF](https://docs.espressif.com/projects/esp-idf/) y ESP32.
 
 ## Autores 👥
 
 * **Trabajo final:** Nino Luis García Salazar.
-* **Plantilla base** [Web App Full Stack Base](https://github.com/gotoiot/app-fullstack-base) de Goto IoT: [Agustin Bassi](https://github.com/agustinBassi), [Ernesto Giggliotti](https://github.com/ernesto-g) y [Brian Ducca](https://github.com/brianducca).
+* **Plantilla base** de Goto IoT: [Agustin Bassi](https://github.com/agustinBassi), [Ernesto Giggliotti](https://github.com/ernesto-g) y [Brian Ducca](https://github.com/brianducca).
 
 ## Licencia 📄
 
-Este proyecto está bajo Licencia [MIT](https://choosealicense.com/licenses/mit/). Ver el archivo [LICENSE](LICENSE) para más detalles.
+[MIT](https://choosealicense.com/licenses/mit/). Ver el archivo [LICENSE](LICENSE).
