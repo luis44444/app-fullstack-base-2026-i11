@@ -16,11 +16,29 @@ if ($VerRed) {
 . (Join-Path $PSScriptRoot 'scripts/usb.ps1')
 Push-Location $PSScriptRoot
 $lock = $null
-function Admin($datos) {
+function Admin($datos, [switch]$PermitirError) {
     $json = $datos | ConvertTo-Json -Compress
     $salida = $json | docker compose exec -T node-backend node src/admin-iot.js
-    if ($LASTEXITCODE -ne 0) { throw 'La operación local de registro falló. Comprueba Compose y el mensaje anterior.' }
-    return ($salida | ConvertFrom-Json)
+    $codigo = $LASTEXITCODE
+    $r = $null
+    try { $r = ($salida | Select-Object -Last 1) | ConvertFrom-Json } catch { }
+    if ($PermitirError -and $r -and $r.error) { return $r }
+    if ($codigo -ne 0 -or !$r -or $r.error) {
+        $motivo = if ($r -and $r.error) { $r.error } else { 'el backend no respondió. Comprueba que la plataforma esté iniciada.' }
+        throw "No se pudo completar el registro: $motivo"
+    }
+    return $r
+}
+function Comprobar-Plataforma {
+    # Comprueba Docker y la plataforma antes de tocar la placa, con mensajes que indiquen qué hacer.
+    $ErrorActionPreference = 'Continue'
+    if (!(Get-Command docker -ErrorAction SilentlyContinue)) { throw 'No se encontró Docker. Instala Docker Desktop, ábrelo y repite el comando.' }
+    $null = docker info 2>&1
+    if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop no está abierto. Ábrelo, espera a que indique que está en ejecución y repite el comando.' }
+    $servicios = @(docker compose ps --status running --services 2>&1 | ForEach-Object { "$_".Trim() })
+    if ($LASTEXITCODE -ne 0 -or $servicios -notcontains 'node-backend' -or $servicios -notcontains 'mqtt-broker') {
+        throw 'La plataforma no está iniciada. Ejecuta docker-compose up -d en esta carpeta, espera un minuto y repite el comando.'
+    }
 }
 function Texto($seguro) { return [Net.NetworkCredential]::new('', $seguro).Password }
 function Valor-Kconfig([string]$valor) {
@@ -39,6 +57,7 @@ function Guardar-Local($datos, $ruta) {
     else { [IO.File]::Move($tmp,$ruta) }
 }
 try {
+    Comprobar-Plataforma
     # 1. Identifica el chip por USB antes de reservar una identidad en MySQL.
     $puerto = Obtener-Puerto $Port
     $python = Obtener-PythonFlash $PSScriptRoot
@@ -76,8 +95,26 @@ try {
     $perfil = Import-Clixml -LiteralPath $perfilFile
     if ($SerialExistente -and $perfil.adoptar -ne $SerialExistente) { throw 'La serie indicada difiere del perfil guardado.' }
     $clave = Texto $perfil.clave
-    $equipo = Admin @{accion='registrar';mac=$mac;clave=$clave;adoptar=$perfil.adoptar}
-    Write-Host "Equipo $($equipo.serial) registrado para $puerto."
+    $equipo = Admin @{accion='registrar';mac=$mac;clave=$clave;adoptar=$perfil.adoptar} -PermitirError
+    if ($equipo.error) {
+        if ($equipo.error -notmatch '^PLACA_SIN_PERFIL') { throw "No se pudo registrar la placa: $($equipo.error)" }
+        # La plataforma conoce la MAC, pero esta carpeta no tiene la clave con la que se registró.
+        Write-Warning ($equipo.error -replace '^PLACA_SIN_PERFIL:\s*', '')
+        Write-Host 'Ocurre si se borró la carpeta .iot-local o si la placa se programó desde otra copia del proyecto.'
+        $respuesta = Read-Host 'S = registrarla de nuevo con otra serie (la anterior queda dada de baja y hay que volver a vincularla a su tarjeta), N = cancelar'
+        if ("$respuesta".Trim() -notin @('S','s')) { throw 'Cancelado. La placa y la plataforma no se modificaron.' }
+        $equipo = Admin @{accion='registrar';mac=$mac;clave=$clave;reemplazar=$true}
+    }
+    if ($perfil.adoptar -and $equipo.serial -ne $perfil.adoptar) {
+        Guardar-Local @{adoptar='';clave=$perfil.clave} $perfilFile
+    }
+    if ($equipo.nueva -and $equipo.retirada) {
+        Write-Host "Placa registrada con una serie nueva: $($equipo.serial) (la serie $($equipo.retirada) quedó dada de baja). Vincúlala de nuevo a su tarjeta." -ForegroundColor Yellow
+    } elseif ($equipo.nueva) {
+        Write-Host "Placa nueva registrada como $($equipo.serial) en $puerto." -ForegroundColor Green
+    } else {
+        Write-Host "Placa ya registrada: $($equipo.serial). Se conservan su serie y su tarjeta vinculada." -ForegroundColor Green
+    }
     # 3. SDK y compilación en Docker. Cada placa tiene su propio sdkconfig y build.
     $config = @(
         ('CONFIG_LED_WIFI_SSID=' + (Valor-Kconfig $red.ssid)),
@@ -115,8 +152,15 @@ try {
             return
         }
     }
-    throw "USB completado. Falta telemetría nueva de $($equipo.serial). Revisa Wi-Fi, IP LAN, firewall privado TCP 1883 y broker. Usa -ConfigurarRed para corregir la red."
+    throw "La placa $($equipo.serial) se grabó, pero no llegó a conectarse. Revisa que el Wi-Fi sea de 2,4 GHz, la clave, la IP del PC y que la red de Windows sea Privada. Si tu red no lo permite, comparte Internet desde tu celular (2,4 GHz), conecta el PC a esa red y repite con -ConfigurarRed."
+} catch {
+    $fallo = $_.Exception.Message
 } finally {
     if ($lock) { $lock.Dispose() }
     Pop-Location
+}
+if ($fallo) {
+    Write-Host ''
+    Write-Host "ERROR: $fallo" -ForegroundColor Red
+    exit 1
 }

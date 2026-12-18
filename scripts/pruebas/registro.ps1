@@ -1,4 +1,4 @@
-$ErrorActionPreference='Stop'
+﻿$ErrorActionPreference='Stop'
 Push-Location (Join-Path $PSScriptRoot '../..')
 try {
     $c=@('compose','--env-file','.env.example','-p','prueba-registro','-f','docker-compose.yml','-f','scripts/pruebas/compose.yml')

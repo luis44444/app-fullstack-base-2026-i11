@@ -1,6 +1,9 @@
-function Obtener-PythonFlash([string]$Raiz) {
+﻿function Obtener-PythonFlash([string]$Raiz) {
     $exe = Join-Path $Raiz '.venv-flash/Scripts/python.exe'
     if (!(Test-Path $exe)) {
+        if (!(Get-Command py -ErrorAction SilentlyContinue)) {
+            throw 'Falta Python 3. Instálalo desde https://www.python.org/downloads/ (con la opción "py launcher"), abre una terminal nueva y repite el comando.'
+        }
         py -3 -m venv (Join-Path $Raiz '.venv-flash')
         if ($LASTEXITCODE -ne 0) { throw 'Instala Python 3 con el lanzador py para Windows.' }
     }

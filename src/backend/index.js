@@ -32,9 +32,15 @@ app.get('/devices/', function (req, res) {
 });
 
 const maximos = [1, 100, 3, 2];
+// La tabla Devices es latin1 (cp1252 en MySQL): admite tildes, ñ y €, pero no emojis.
+const textoAdmitido = /^[\u0000-\u00ff€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]*$/;
 
 async function guardarDispositivo(req, res) {
     const { name, description = '', type, state } = req.body || {};
+    if ((typeof name === 'string' && !textoAdmitido.test(name)) ||
+        (typeof description === 'string' && !textoAdmitido.test(description))) {
+        return res.status(400).json({ mensaje: 'El nombre y la descripción no admiten emojis ni símbolos especiales.' });
+    }
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 64 ||
         typeof description !== 'string' || description.trim().length > 128 ||
         !Number.isInteger(type) || type < 0 || type >= maximos.length ||

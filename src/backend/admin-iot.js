@@ -6,6 +6,11 @@
         method: 'POST', headers: { 'content-type': 'application/json' }, body
     });
     const result = await r.json();
-    if (!r.ok) throw new Error(result.mensaje);
+    // El error también va por stdout para que el script decida qué hacer (por ejemplo, PLACA_SIN_PERFIL).
+    if (!r.ok) {
+        console.log(JSON.stringify({ error: result.mensaje, status: r.status }));
+        process.exitCode = 1;
+        return;
+    }
     console.log(JSON.stringify(result));
-})().catch(e => { console.error(e.message); process.exitCode = 1; });
+})().catch(e => { console.log(JSON.stringify({ error: e.message })); process.exitCode = 1; });

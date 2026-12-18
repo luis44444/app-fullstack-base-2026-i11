@@ -46,8 +46,19 @@ async function pruebas() {
     const a=datos(), b=datos();
     Object.assign(a,await admin(a)); Object.assign(b,await admin(b));
     assert.notEqual(a.serial,b.serial); assert.notEqual(a.clave,b.clave);
-    assert.equal((await admin(a)).id,a.id);
-    await admin({...a,clave:randomBytes(32).toString('hex')},409);
+    assert.equal(a.nueva,true);
+    const repetido=await admin(a);
+    assert.equal(repetido.id,a.id); assert.equal(repetido.nueva,false);
+    const sinPerfil=await admin({...a,clave:randomBytes(32).toString('hex')},409);
+    assert.match(sinPerfil.mensaje,/^PLACA_SIN_PERFIL/);
+    // Perfil local perdido: con confirmación, la placa vuelve con otra serie y la anterior queda retirada.
+    const c=datos(); Object.assign(c,await admin(c));
+    const tc=await http('/devices/','POST',tarjeta('Luz C',c.serial),201);
+    const c2=await admin({...c,clave:randomBytes(32).toString('hex'),reemplazar:true});
+    assert.notEqual(c2.serial,c.serial); assert.equal(c2.nueva,true); assert.equal(c2.retirada,c.serial);
+    assert(!(await ficha(c.serial))); assert.equal((await http('/devices/')).find(x=>x.id===tc.id).iotDevice,null);
+    await http('/devices/'+tc.id,'DELETE',null,204);
+    console.log('Placa nueva, placa conocida y placa sin perfil local verificadas.');
     await mqttPrueba(a.serial,'credencial-de-prueba-incorrecta',false);
     const cliente=await mqttPrueba(a.serial,a.clave,true);
     // En MQTT 3, EMQX puede rechazar SUBSCRIBE o filtrar las entregas.
@@ -89,6 +100,11 @@ async function pruebas() {
     await http('/devices/','POST',tarjeta('Revocado',a.serial),400);
     for(const p of procesos) p.kill();
     await mqttPrueba(a.serial,a.clave,false);
+    // Una placa dada de baja puede volver a programarse: recibe una serie nueva.
+    const vuelta=await admin({accion:'registrar',mac:a.mac,clave:a.clave});
+    assert.notEqual(vuelta.serial,a.serial); assert.equal(vuelta.nueva,true);
+    assert.equal((await admin({accion:'registrar',mac:a.mac,clave:a.clave})).serial,vuelta.serial);
+    console.log('Placa dada de baja registrada de nuevo con otra serie.');
     fs.writeFileSync(archivo,JSON.stringify({serial:b.serial,card:ca.id,original:origen.map(x=>x.id),seq:prevB.seq}));
     console.log('Acuse, aislamiento, unicidad, liberación, reemplazo y revocación verificados.');
 }

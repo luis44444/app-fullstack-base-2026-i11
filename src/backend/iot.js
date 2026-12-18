@@ -149,7 +149,11 @@ module.exports = function iniciarIoT(app, db) {
     admin.use(express.json({ limit: '2kb' }));
     admin.post('/admin', ruta(async (req, res) => {
         const { accion, serial } = req.body;
-        if (accion === 'registrar') return res.json(await registro.registrar(req.body));
+        if (accion === 'registrar') {
+            const equipo = await registro.registrar(req.body);
+            if (equipo.retirada) vivos.delete(equipo.retirada);
+            return res.json(equipo);
+        }
         if (accion === 'revocar') {
             await registro.revocar(serial);
             vivos.delete(serial);

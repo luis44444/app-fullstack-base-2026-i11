@@ -68,7 +68,8 @@ module.exports = function registro(pool) {
             SELECT device,'ESP32',0 FROM LedIoT`);
     }
 
-    async function registrar({ mac, clave, adoptar }) {
+    // reemplazar: solo desde el canal administrativo local, con la placa conectada por USB.
+    async function registrar({ mac, clave, adoptar, reemplazar }) {
         if (typeof mac !== 'string' || !/^([a-f0-9]{2}:){5}[a-f0-9]{2}$/i.test(mac) ||
             typeof clave !== 'string' || clave.length < 32 || clave.length > 256 ||
             (adoptar && (!serialValido(adoptar) || adoptar === 'sim-led'))) {
@@ -78,23 +79,30 @@ module.exports = function registro(pool) {
         // El cliente administrativo conserva la clave en DPAPI antes del primer envío.
         return transaccion(async ejecutar => {
             const [anterior] = await ejecutar('SELECT * FROM IoTDevices WHERE macAddress=? FOR UPDATE', [mac]);
+            let retirada = null;
             if (anterior) {
-                if (!anterior.enabled || (adoptar && adoptar !== anterior.serial) || !await coincide(clave, anterior.passwordHash))
-                    throw fallo(409, 'Equipo ya registrado. Reutiliza el perfil local original o revoca la placa.');
-                return { serial: anterior.serial, id: anterior.id };
+                const valida = anterior.enabled && (!adoptar || adoptar === anterior.serial) && await coincide(clave, anterior.passwordHash);
+                if (valida) return { serial: anterior.serial, id: anterior.id, nueva: false };
+                // Una placa dada de baja vuelve con una serie nueva. Una activa sin su perfil local, solo si se confirma.
+                if (anterior.enabled && !reemplazar)
+                    throw fallo(409, 'PLACA_SIN_PERFIL: La placa ya está registrada como ' + anterior.serial + ', pero esta PC no tiene su perfil.');
+                await ejecutar(`UPDATE IoTDevices SET enabled=0, macAddress=NULL,
+                    revokedAt=COALESCE(revokedAt,UTC_TIMESTAMP()) WHERE id=?`, [anterior.id]);
+                await ejecutar('UPDATE Devices SET iotDevice=NULL WHERE iotDevice=?', [anterior.serial]);
+                retirada = anterior.serial;
             }
-            if (adoptar) {
+            if (adoptar && !retirada) {
                 const [legacy] = await ejecutar('SELECT * FROM IoTDevices WHERE serial=? FOR UPDATE', [adoptar]);
                 if (!legacy || !legacy.enabled || legacy.macAddress || !await coincide(clave, legacy.passwordHash))
                     throw fallo(409, 'Comprueba la serie heredada y su credencial original.');
                 await ejecutar('UPDATE IoTDevices SET macAddress=? WHERE id=?', [mac, legacy.id]);
-                return { serial: legacy.serial, id: legacy.id };
+                return { serial: legacy.serial, id: legacy.id, nueva: false };
             }
             const serial = 'ESP32-' + crypto.randomBytes(6).toString('hex').toUpperCase();
             const r = await ejecutar('INSERT INTO IoTDevices (serial, model, macAddress, passwordHash) VALUES (?,?,?,?)',
                 [serial, 'ESP32', mac, await verificador(clave)]);
             await ejecutar('INSERT INTO LedIoT (device) VALUES (?)', [serial]);
-            return { serial, id: r.insertId };
+            return { serial, id: r.insertId, nueva: true, retirada };
         });
     }
 
