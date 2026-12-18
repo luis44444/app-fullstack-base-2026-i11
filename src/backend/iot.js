@@ -39,8 +39,16 @@ module.exports = function iniciarIoT(app, db) {
     let listo = false;
     cliente.on('error', e => console.warn('MQTT:', e.message));
     cliente.on('close', () => vivos.clear());
-    cliente.on('connect', () => cliente.subscribe(
-        ['home/+/telemetry', 'home/+/state', 'home/+/status'], { qos: 1 }));
+    // Al arrancar todo junto, EMQX puede aceptar la conexión antes de cargar acl.conf y
+    // rechazar la suscripción (código 128). Sin reintento, el backend nunca recibiría reportes.
+    function suscribir() {
+        cliente.subscribe(['home/+/telemetry', 'home/+/state', 'home/+/status'], { qos: 1 }, (error, concedidas) => {
+            if (!error && concedidas && concedidas.every(c => c.qos <= 2)) return;
+            console.warn('MQTT: suscripción rechazada, se reintenta en 3 s.');
+            setTimeout(() => { if (cliente.connected) suscribir(); }, 3000);
+        });
+    }
+    cliente.on('connect', suscribir);
     function disponible(device) {
         const vivo = vivos.get(device);
         return cliente.connected && vivo && Date.now() - vivo.recibido < 15000 ? vivo : null;

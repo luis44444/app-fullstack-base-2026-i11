@@ -16,14 +16,21 @@ function telemetria() {
     if (client.connected) enviar('telemetry', { session, pwm, uptime: uptime(), rssi: null });
 }
 client.on('error', e => console.warn(e.message));
-client.on('connect', () => {
-    session = randomBytes(8).toString('hex');
-    seq = 0;
-    client.subscribe(base + 'set', { qos: 1 }, err => {
-        if (err) return;
+// Reintenta si el broker rechaza la suscripción mientras termina de cargar sus permisos.
+function suscribir() {
+    client.subscribe(base + 'set', { qos: 1 }, (err, concedidas) => {
+        if (err || !concedidas || concedidas.some(c => c.qos > 2)) {
+            setTimeout(() => { if (client.connected) suscribir(); }, 3000);
+            return;
+        }
         enviar('status', { online: true }, 1, true);
         telemetria();
     });
+}
+client.on('connect', () => {
+    session = randomBytes(8).toString('hex');
+    seq = 0;
+    suscribir();
 });
 client.on('message', (topic, buf, packet) => {
     let m;
