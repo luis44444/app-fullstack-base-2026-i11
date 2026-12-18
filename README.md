@@ -295,7 +295,7 @@ Los endpoints `/iot/...` pertenecen a la funcionalidad adicional y se describen 
 
 ## Autores 👥
 
-* **Trabajo final:** *Nombre y apellido del alumno*.
+* **Trabajo final:** Nino Luis García Salazar.
 * **Plantilla base** [Web App Full Stack Base](https://github.com/gotoiot/app-fullstack-base) de Goto IoT: [Agustin Bassi](https://github.com/agustinBassi), [Ernesto Giggliotti](https://github.com/ernesto-g) y [Brian Ducca](https://github.com/brianducca).
 
 ## Licencia 📄
