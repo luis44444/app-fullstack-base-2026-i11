@@ -7,7 +7,7 @@ Mi casa · Tablero de domótica
 
 Parte de la plantilla [Web App Full Stack Base](https://github.com/gotoiot/app-fullstack-base) de Goto IoT.
 
-![Ejemplo de cliente web](doc/webapp-example-1.png)
+![Tablero «Mi casa» con una lámpara controlada por un ESP32](doc/tablero-mi-casa.png)
 
 ## 1. Cómo iniciar la plataforma 🚀
 
