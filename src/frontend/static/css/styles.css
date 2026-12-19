@@ -139,3 +139,5 @@ body {
 #opcionesLed { display: flex; flex-wrap: wrap; gap: .5rem; }
 #panelLed fieldset:disabled button { opacity: .55; }
 .tarjeta .control-equipo { border: 0; padding: 0; margin: 0; min-width: 0; }
+.tarjeta .control-equipo:disabled { opacity: .4; cursor: not-allowed; }
+.tarjeta .control-equipo:disabled * { cursor: not-allowed; }

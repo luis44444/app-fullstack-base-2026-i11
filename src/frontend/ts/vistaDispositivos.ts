@@ -85,6 +85,9 @@ function crearTarjeta(dispositivo: Dispositivo, alCambiar: (d: Dispositivo, esta
         campo.className = "control-equipo";
         campo.setAttribute("aria-label", "Control de " + dispositivo.iotDevice);
         campo.disabled = !reporte || !reporte.online || reporte.orden === "pendiente";
+        // Sin placa en línea no se puede accionar: se explica para que no parezca trabado.
+        if (!reporte || !reporte.online) campo.title = "La placa está desconectada. Se podrá usar cuando vuelva a conectarse.";
+        else if (reporte.orden === "pendiente") campo.title = "Esperando que la placa confirme la orden.";
         campo.appendChild(control);
         destino.appendChild(campo);
         const info = document.createElement("p");
@@ -92,6 +95,7 @@ function crearTarjeta(dispositivo: Dispositivo, alCambiar: (d: Dispositivo, esta
         const conexion = reporte ? (reporte.online ? "Conectado" : "Desconectado") : "Sin comunicación";
         info.textContent = dispositivo.iotDevice + " · " + conexion;
         if (reporte && reporte.orden !== "sin orden") info.textContent += " · Orden " + reporte.orden;
+        if (!reporte || !reporte.online) info.textContent += ". Conecta la placa para controlarla.";
         if (!reporte || reporte.reported === null) tarjeta.querySelector(".estado").textContent = "Sin reporte";
         tarjeta.querySelector(".card-content").appendChild(info);
     } else {
